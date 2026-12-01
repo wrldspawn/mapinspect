@@ -50,7 +50,7 @@ Shows invisible (clip) brushes.
 \<TODO: image>
 
 Shows information about entities you're looking at, such as class, position, angle, model, name (`targetname`), outputs,
-etc. When NikNaks is installed, it will populate with entities packed into the map.
+etc. When NikNaks is installed, it will populate static props and entities that are apart of the map.
 
 Entities without models will show up as sprites, correlating to their icon used in the Hammer editor if they exist, a
 defined icon to closely represent what the entity does, or a question mark otherwise.
@@ -84,7 +84,7 @@ Picker: `picker3`
 
 - [NikNaks](https://github.com/Nak2/NikNaks) - Making BSP parsing and brushes into meshes easy
 - [ecsr's showtriggers fork](https://github.com/ecsr/showtriggers) - Inspiration, Trigger color classification
-- [ShowPlayerClips](https://github.com/GAMMACASE/ShowPlayerClips) - Inspiration~~, especially because I could never get this plugin to work~~
+- [ShowPlayerClips](https://github.com/GAMMACASE/ShowPlayerClips) - Inspiration, ~~especially because I could never get this plugin to work~~
 - [bspsrc](https://github.com/ata4/bspsrc) - BspTreeStats ported to Lua
   - Used for fixing multiple brushes tied to one entity
 - [luabsp](https://github.com/h3xcat/gmod-luabsp) - `plane_intersect`, `is_point_inside_planes`, `vertices_from_planes`
