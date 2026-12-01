@@ -1,0 +1,27 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+  "runtime.version": "LuaJIT",
+  "runtime.special": {
+    "include": "dofile",
+    "IncludeCS": "dofile"
+  },
+  "runtime.nonstandardSymbol": [
+    "!",
+    "!=",
+    "&&",
+    "||",
+    "//",
+    "/**/",
+    "continue"
+  ],
+  "diagnostics.disable": [
+    "duplicate-set-field"
+  ],
+  "diagnostics.globals": [
+    "NikNaks",
+    "picktext"
+  ],
+  "workspace.library": [
+    "${addons}/garrysmod/module/library"
+  ]
+}
