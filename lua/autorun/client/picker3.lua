@@ -789,14 +789,18 @@ hook.Add("HUDPaint", TAG, function()
 				local center = Vector_ToScreen(textPos)
 
 				local lines = {}
-				local index = entity:EntIndex()
-				if index == -1 then
-					index = "CS"
-				else
-					index = "_" .. index
+				local index
+				if isvalid then
+					index = entity:EntIndex()
+					if index == -1 then
+						index = "CS"
+					else
+						index = "_" .. index
+					end
+					index = " (" .. index .. ")"
 				end
 
-				picktext.AddLine(lines, isvalid and " (" .. index .. ")" or "", ent.class, COLOR_TEXT, COLOR_FIELD)
+				picktext.AddLine(lines, isvalid and index or "", ent.class, COLOR_TEXT, COLOR_FIELD)
 				if ent.disabled then
 					picktext.AddLine(lines, "Starts Disabled", "", COLOR_INVALID, COLOR_INVALID)
 				end
