@@ -853,7 +853,7 @@ hook.Add("HUDPaint", TAG, function()
 
 				local posStr = Format(FORMAT_3, Vector_Unpack(pos))
 				local posCol = COLOR_TEXT
-				if pos == VEC_ZERO and ent.mins and ent.maxs then
+				if pos == VEC_ZERO and textPos ~= VEC_ZERO and ent.mins and ent.maxs and not ent.bounds_fallback and ent.model ~= "models/error.mdl" then
 					posCol = COLOR_INVALID
 				end
 				picktext.AddLine(lines, posStr, "Position: ", COLOR_FIELD, posCol)
