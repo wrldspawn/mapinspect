@@ -37,7 +37,7 @@ local function dedupe(verts)
 	for _, v1 in ipairs(verts) do
 		local exists = false
 		for _, v2 in ipairs(dedupedVerts) do
-			local sub = v1 - v2
+			local sub = v1.pos - v2.pos
 			if sub:LengthSqr() < 0.001 then
 				exists = true
 				break
@@ -52,108 +52,39 @@ local function dedupe(verts)
 	return dedupedVerts
 end
 
--- {{{ functions translated to niknaks from https://github.com/h3xcat/gmod-luabsp/blob/master/luabsp.lua
-local function PlaneIntersect(p1, p2, p3)
-	local norm1, d1 = p1.normal, p1.dist
-	local norm2, d2 = p2.normal, p2.dist
-	local norm3, d3 = p3.normal, p3.dist
-	local a1, b1, c1 = norm1:Unpack()
-	local a2, b2, c2 = norm2:Unpack()
-	local a3, b3, c3 = norm3:Unpack()
+local function vertsFromBrush(brush, pos, ang)
+	if pos == nil then pos = VECTOR_ZERO end
+	if ang == nil then ang = ANGLE_ZERO end
 
-	local det = a1 * (b2 * c3 - c2 * b3) - b1 * (a2 * c3 - c2 * a3) + c1 * (a2 * b3 - b2 * a3)
-
-	-- is parallel
-	if math.abs(det) < 0.001 then return end
-
-	local x = d1 * (b2 * c3 - c2 * b3) - b1 * (d2 * c3 - c2 * d3) + c1 * (d2 * b3 - b2 * d3)
-	local y = a1 * (d2 * c3 - c2 * d3) - d1 * (a2 * c3 - c2 * a3) + c1 * (a2 * d3 - d2 * a3)
-	local z = a1 * (b2 * d3 - d2 * b3) - b1 * (a2 * d3 - d2 * a3) + d1 * (a2 * b3 - b2 * a3)
-
-	return Vector(x, y, z) / det
-end
-
-local function IsPointInside(planes, point)
-	for _, plane in ipairs(planes) do
-		local norm = plane.normal
-
-		local t = point.x * norm.x + point.y * norm.y + point.z * norm.z
-		if t - plane.dist > 0.01 then return false end
-	end
-
-	return true
-end
-
-local function VerticiesFromPlanes(planes)
-	local verts = {}
-
-	for i = 1, #planes do
-		local p1 = planes[i]
-		for j = i + 1, #planes do
-			local p2 = planes[j]
-			for k = j + 1, #planes do
-				local p3 = planes[k]
-
-				local vert = PlaneIntersect(p1, p2, p3)
-				if vert and IsPointInside(planes, vert) then
-					verts[#verts + 1] = vert
-				end
-			end
-		end
-	end
-
-	local deduped = dedupe(verts)
-
-	return deduped
-end
--- }}}
-
-local function vertsFromBrush(brush, pos, angle)
-	local planes = {}
-	for _, side in ipairs(brush.sides) do
-		planes[#planes + 1] = side.plane
-	end
-
-	local verts = VerticiesFromPlanes(planes)
+	local verts = brush:GenerateVertexData()
 
 	local brush_verts = {}
 	for _, side in ipairs(brush.sides) do
+		if side.bevel then continue end
 		local plane = side.plane
 		local norm = plane.normal
 
 		local points = {}
 
-		local offset = pos or VECTOR_ZERO
-		local ang = angle or ANGLE_ZERO
+		for _, v in ipairs(verts) do
+			if v.normal ~= norm then continue end
 
-		for _, vert in ipairs(verts) do
-			local t = vert.x * norm.x + vert.y * norm.y + vert.z * norm.z;
-			if math.abs(t - plane.dist) > 0.01 then continue end -- not on a plane
+			v.pos:Add(pos)
+			v.pos:Rotate(ang)
 
-			local newPos = vert + offset
-			newPos:Rotate(ang)
-
-			points[#points + 1] = newPos
+			points[#points + 1] = v
 		end
-
-		-- sort them in clockwise order
-		local c = points[1]
-		table.sort(points, function(a, b)
-			local dot = norm:Dot((c - a):Cross(b - c))
-			return dot > 0.001
-		end)
 
 		local sidePoints = {}
 		for i = 1, #points - 2 do
-			sidePoints[#sidePoints + 1] = points[1] + norm * 0
-			sidePoints[#sidePoints + 1] = points[i + 1] + norm * 0
-			sidePoints[#sidePoints + 1] = points[i + 2] + norm * 0
+			sidePoints[#sidePoints + 1] = points[1]
+			sidePoints[#sidePoints + 1] = points[i + 1]
+			sidePoints[#sidePoints + 1] = points[i + 2]
 		end
 
 		-- somehow ended up with empty sides
 		if #sidePoints > 0 then
 			brush_verts[#brush_verts + 1] = sidePoints
-			sidePoints.norm = norm
 		end
 	end
 
@@ -258,7 +189,7 @@ local function collectClipBrushes()
 	local mapBrushes = MAP:GetBrushes()
 
 	local brushes = {}
-	for _, brush in ipairs(mapBrushes) do
+	for bi, brush in ipairs(mapBrushes) do
 		if brush.bmodel ~= nil then continue end
 
 		local invis = true
@@ -298,6 +229,7 @@ local function collectClipBrushes()
 		brush.invis = invis
 		brush.sky = sky
 		brush.nodraw = nodraw
+		brush.id = bi
 		brushes[#brushes + 1] = brush
 	end
 
@@ -310,12 +242,14 @@ local function collectClipBrushes()
 		brush_verts.sky = brush.sky
 		brush_verts.nodraw = brush.nodraw
 		brush_verts.skySides = brush.skySides
+		brush_verts.id = brush.id
 
 		local origin = Vector()
 		local x, y, z = 0, 0, 0
 		local total = 0
 		for _, v in ipairs(brush_verts) do
-			for _, p in ipairs(v) do
+			for _, _p in ipairs(v) do
+				local p = _p.pos
 				x = x + p.x
 				y = y + p.y
 				z = z + p.z
@@ -328,6 +262,7 @@ local function collectClipBrushes()
 
 		if origin.x == 0 and origin.y == 0 and origin.z == 0 then continue end
 
+		brush_verts.origin = origin
 		clipBrushes[#clipBrushes + 1] = brush_verts
 	end
 
@@ -399,14 +334,8 @@ local function collectTriggerBrushes()
 
 			for _, face in ipairs(faces) do
 				local verts = face:GenerateVertexTriangleData()
-				local side = {}
-				for _, vert in ipairs(verts) do
-					side[#side + 1] = vert.pos
-				end
-				brush_verts[#brush_verts + 1] = side
+				brush_verts[#brush_verts + 1] = verts
 			end
-
-			--local origin = trigger.origin
 
 			brush_verts.classname = trigger.classname
 			brush_verts.outputs = {
@@ -557,8 +486,10 @@ end
 
 table.Empty(showclips_clipMeshes)
 
+showclips_brushes = nil
 local function generateClipMeshes()
 	local clipBrushes = collectClipBrushes()
+	showclips_brushes = clipBrushes
 
 	for i, brush in ipairs(clipBrushes) do
 		local contents = brush.contents
@@ -613,15 +544,16 @@ local function generateClipMeshes()
 
 		local obj = Mesh()
 		mesh.Begin(obj, MATERIAL_TRIANGLES, vertCount / 3)
-		for i, side in ipairs(brush) do
+		for si, side in ipairs(brush) do
 			local skySide = true
-			if brush.sky and not brush.skySides[i] then
+			if brush.sky and not brush.skySides[si] then
 				skySide = false
 			end
 
 			for _, vert in ipairs(side) do
 				mesh.Color(r, g, b, skySide and 32 or 0)
-				mesh.Position(vert)
+				mesh.Position(vert.pos)
+				mesh.Normal(vert.normal)
 				mesh.AdvanceVertex()
 			end
 		end
@@ -651,7 +583,8 @@ local function generateClipMeshes()
 		for _, side in ipairs(newBrush) do
 			for j, vert in ipairs(side) do
 				mesh.Color(r, g, b, 255)
-				mesh.Position(vert)
+				mesh.Position(vert.pos)
+				mesh.Normal(vert.normal)
 				mesh.AdvanceVertex()
 
 				-- spent hours doing complicated math and then upon giving up i went "what does valve do?"
@@ -659,7 +592,8 @@ local function generateClipMeshes()
 				local nextVert = side[j + 1 % #side]
 				if not nextVert then nextVert = side[1] end
 				mesh.Color(r, g, b, 255)
-				mesh.Position(nextVert)
+				mesh.Position(nextVert.pos)
+				mesh.Normal(nextVert.normal)
 				mesh.AdvanceVertex()
 			end
 		end
@@ -795,7 +729,8 @@ local function generateTriggerMeshes()
 		for _, side in ipairs(brush) do
 			for _, vert in ipairs(side) do
 				mesh.Color(col.r, col.g, col.b, 32)
-				mesh.Position(vert)
+				mesh.Position(vert.pos)
+				mesh.Normal(vert.normal)
 				mesh.AdvanceVertex()
 			end
 		end
@@ -826,13 +761,15 @@ local function generateTriggerMeshes()
 		for _, side in ipairs(newBrush) do
 			for j, vert in ipairs(side) do
 				mesh.Color(r, g, b, 255)
-				mesh.Position(vert)
+				mesh.Position(vert.pos)
+				mesh.Normal(vert.normal)
 				mesh.AdvanceVertex()
 
 				local nextVert = side[j + 1 % #side]
 				if not nextVert then nextVert = side[1] end
 				mesh.Color(r, g, b, 255)
-				mesh.Position(nextVert)
+				mesh.Position(nextVert.pos)
+				mesh.Normal(nextVert.normal)
 				mesh.AdvanceVertex()
 			end
 		end
@@ -920,10 +857,12 @@ hook.Add("PostDrawTranslucentRenderables", "showclips", function(depth, skybox, 
 		render.SetColorMaterial()
 
 		if showclips then
+			render.CullMode(MATERIAL_CULLMODE_CW)
 			for _, obj in ipairs(showclips_clipMeshes) do
 				if not obj:IsValid() then continue end
 				obj:Draw()
 			end
+			render.CullMode(MATERIAL_CULLMODE_CCW)
 		end
 
 		if showtriggers then
@@ -938,6 +877,7 @@ hook.Add("PostDrawTranslucentRenderables", "showclips", function(depth, skybox, 
 				render.DrawWireframeSphere(point.pos, point.radius, 32, 16, col, true)
 			end
 		end
+
 		render.SetToneMappingScaleLinear(tone)
 	end
 end)
@@ -958,7 +898,20 @@ local developer = GetConVar("developer")
 local filter_cache = {}
 
 hook.Add("HUDPaint", "showtriggers", function()
-	if showtriggers and developer:GetBool() then
+	local dev = developer:GetBool()
+
+	if showclips and dev and input.IsKeyDown(KEY_LALT) then
+		for _, c in ipairs(showclips_brushes) do
+			local center = c.origin:ToScreen()
+			if not center.visible or center.y < 0 or center.x < 0 or center.y > ScrH() or center.x > ScrW() then continue end
+
+			local lines = {}
+			picktext.AddLine(lines, c.id, "", COLOR_TEXT, COLOR_TEXT)
+			picktext.AddBlock(lines, center.x, center.y)
+		end
+	end
+
+	if showtriggers and dev then
 		local to_render = {}
 
 		local params = picktext.PlayerParams

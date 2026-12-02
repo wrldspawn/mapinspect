@@ -87,7 +87,5 @@ Picker: `picker3`
 - [ShowPlayerClips](https://github.com/GAMMACASE/ShowPlayerClips) - Inspiration, ~~especially because I could never get this plugin to work~~
 - [bspsrc](https://github.com/ata4/bspsrc) - BspTreeStats ported to Lua
   - Used for fixing multiple brushes tied to one entity
-- [luabsp](https://github.com/h3xcat/gmod-luabsp) - `plane_intersect`, `is_point_inside_planes`, `vertices_from_planes`
-  - Used for optimizing brush meshes, though it has issues ~~and should probably be removed because license violation oops~~
 - [picker2](https://github.com/TomyLobo/picker) - Inspiration
 - `keep_inside_circle` and `is_outside_circle` is copypasted from the Obsidian Conflict ported gamemode
