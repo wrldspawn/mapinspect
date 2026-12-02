@@ -69,10 +69,10 @@ local function vertsFromBrush(brush, pos, ang)
 		for _, v in ipairs(verts) do
 			if v.normal ~= norm then continue end
 
-			v.pos:Add(pos)
-			v.pos:Rotate(ang)
+			local newPos = v.pos + pos
+			newPos:Rotate(ang)
 
-			points[#points + 1] = v
+			points[#points + 1] = { pos = newPos, normal = v.normal }
 		end
 
 		local sidePoints = {}
@@ -170,7 +170,7 @@ local function fixBrushModels()
 		elseif tl.bmin < math.huge then
 			for bi = 1, (tl.bmax - tl.bmin + 1) do
 				local numbrush = tl.bmin + bi
-				local brush = brushes[numbrush]
+				local brush = brushes[numbrush - 1]
 				if brush then
 					brush.bmodel = i
 				else
