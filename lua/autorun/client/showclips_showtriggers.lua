@@ -995,14 +995,6 @@ hook.Add("PostDrawTranslucentRenderables", "showclips", function(depth, skybox, 
 	end
 end)
 
-local COLOR_TEXT = Color(255, 255, 255)
-local COLOR_NAME = Color(0, 192, 0)
-local COLOR_OUTPUT = Color(0, 192, 255)
-local COLOR_DEST = Color(255, 128, 0)
-local COLOR_INVALID = Color(255, 0, 0)
-local COLOR_FILTER = Color(231, 16, 148)
-local COLOR_FIELD = Color(192, 192, 192) -- temp color?
-
 local FORMAT_3 = "%.2f, %.2f, %.2f"
 local VEC_ZERO = Vector()
 
@@ -1029,7 +1021,7 @@ hook.Add("HUDPaint", "showtriggers", function()
 			if not isVisible(center) then continue end
 
 			local lines = {}
-			picktext.AddLine(lines, c.id, "", COLOR_TEXT, COLOR_TEXT)
+			picktext.AddLine(lines, c.id, "", picktext.Colors.Text, picktext.Colors.Text)
 			picktext.AddBlock(lines, center.x, center.y)
 		end
 	end
@@ -1043,7 +1035,7 @@ hook.Add("HUDPaint", "showtriggers", function()
 
 		for _, trigger in ipairs(trigger_info) do
 			local hitpos = util.IntersectRayWithOBB(eyepos, forward, trigger.origin, trigger.angles, trigger.mins, trigger
-			.maxs)
+				.maxs)
 			if hitpos ~= nil then
 				to_render[#to_render + 1] = trigger
 			end
@@ -1067,24 +1059,25 @@ hook.Add("HUDPaint", "showtriggers", function()
 			surface.SetFont("BudgetLabel")
 
 			if trigger.target_pos then
+				local r, g, b = picktext.Colors.Target:Unpack()
 				local targetScr = trigger.target_pos:ToScreen()
-				surface.SetDrawColor(255, 128, 0, 255)
+				surface.SetDrawColor(r, g, b, 255)
 				surface.DrawLine(center.x, center.y, targetScr.x, targetScr.y)
 
 				if isVisible(targetScr) then
 					local tw = surface.GetTextSize(trigger.target)
-					surface.SetTextColor(255, 128, 0, 255)
+					surface.SetTextColor(r, g, b, 255)
 					surface.SetTextPos(targetScr.x - (tw / 2), targetScr.y)
 					surface.DrawText(trigger.target)
 				end
 			end
 
 			local lines = {}
-			picktext.AddLine(lines, trigger.class, "", COLOR_TEXT, COLOR_TEXT)
+			picktext.AddLine(lines, trigger.class, "", picktext.Colors.Text, picktext.Colors.Text)
 			if trigger.disabled then
-				picktext.AddLine(lines, "Starts Disabled", "", COLOR_INVALID, COLOR_INVALID)
+				picktext.AddLine(lines, "Starts Disabled", "", picktext.Colors.Invalid, picktext.Colors.Invalid)
 			end
-			picktext.AddLine(lines, trigger.name, "Name: ", COLOR_NAME, COLOR_TEXT)
+			picktext.AddLine(lines, trigger.name, "Name: ", picktext.Colors.Name, picktext.Colors.Text)
 			if trigger.filter then
 				local filter = filter_cache[trigger.filter]
 				if not filter then
@@ -1106,44 +1099,46 @@ hook.Add("HUDPaint", "showtriggers", function()
 					end
 				end
 				if filter == false then
-					picktext.AddLine(lines, trigger.filter, "Filter: ", COLOR_FILTER, COLOR_INVALID)
+					picktext.AddLine(lines, trigger.filter, "Filter: ", picktext.Colors.Filter, picktext.Colors.Invalid)
 				else
-					picktext.AddLine(lines, filter, "Filter: ", COLOR_FILTER, COLOR_TEXT)
+					picktext.AddLine(lines, filter, "Filter: ", picktext.Colors.Filter, picktext.Colors.Text)
 				end
 			end
 
-			picktext.AddLine(lines, trigger.model, "Model: ", COLOR_FIELD, COLOR_TEXT)
-			picktext.AddLine(lines, trigger.speed, "Speed: ", COLOR_FIELD, COLOR_TEXT)
+			picktext.AddLine(lines, trigger.model, "Model: ", picktext.Colors.Field, picktext.Colors.Text)
+			picktext.AddLine(lines, trigger.speed, "Speed: ", picktext.Colors.Field, picktext.Colors.Text)
 
 			local posStr = Format(FORMAT_3, pos:Unpack())
-			local posColor = COLOR_TEXT
+			local posColor = picktext.Colors.Text
 			if pos == VEC_ZERO and trigger.mins then
-				posColor = COLOR_INVALID
+				posColor = picktext.Colors.Invalid
 			end
-			picktext.AddLine(lines, posStr, "Position: ", COLOR_FIELD, posColor)
+			picktext.AddLine(lines, posStr, "Position: ", picktext.Colors.Field, posColor)
 			if trigger.angles ~= ANGLE_ZERO then
-				picktext.AddLine(lines, Format(FORMAT_3, trigger.angles:Unpack()), "Angle: ", COLOR_FIELD, COLOR_TEXT)
+				picktext.AddLine(lines, Format(FORMAT_3, trigger.angles:Unpack()), "Angle: ", picktext.Colors.Field,
+					picktext.Colors.Text)
 			end
 
-			picktext.AddLine(lines, trigger.target, "Destination: ", COLOR_DEST,
-				trigger.target_invalid and COLOR_INVALID or COLOR_TEXT)
+			picktext.AddLine(lines, trigger.target, "Destination: ", picktext.Colors.Target,
+				trigger.target_invalid and picktext.Colors.Invalid or picktext.Colors.Text)
 
 			if next(trigger.outputs) ~= nil then
 				for on, outputs in next, trigger.outputs do
 					if not istable(outputs) then
-						picktext.AddLine(lines, tostring(outputs):gsub("\x1b", ":"), on .. ": ", COLOR_OUTPUT, COLOR_TEXT)
+						picktext.AddLine(lines, tostring(outputs):gsub("\x1b", ":"), on .. ": ", picktext.Colors.Output,
+							picktext.Colors.Text)
 					else
 						for _, output in ipairs(outputs) do
-							picktext.AddLine(lines, output:gsub("\x1b", ":"), on .. ": ", COLOR_OUTPUT, COLOR_TEXT)
+							picktext.AddLine(lines, output:gsub("\x1b", ":"), on .. ": ", picktext.Colors.Output, picktext.Colors.Text)
 						end
 					end
 				end
 			end
 
 			if input.IsKeyDown(KEY_LALT) and next(trigger.kvs) ~= nil then
-				picktext.AddLine(lines, "", "", COLOR_TEXT, COLOR_TEXT)
+				picktext.AddLine(lines, "", "", picktext.Colors.Text, picktext.Colors.Text)
 				for k, v in SortedPairs(trigger.kvs) do
-					picktext.AddLine(lines, v, k .. ": ", COLOR_FIELD, COLOR_TEXT)
+					picktext.AddLine(lines, v, k .. ": ", picktext.Colors.Field, picktext.Colors.Text)
 				end
 			end
 

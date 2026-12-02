@@ -17,6 +17,16 @@ local Color_Unpack = COLOR.Unpack
 local TAG = "picktext"
 module("picktext", package.seeall)
 
+Colors = {
+	Text = Color(255, 255, 255),
+	Field = Color(192, 192, 192),
+	Name = Color(0, 192, 0),
+	Output = Color(0, 192, 255),
+	Target = Color(255, 128, 0),
+	Invalid = Color(255, 0, 0),
+	Filter = Color(231, 16, 148),
+}
+
 local function keep_inside_circle(x, y, r)
 	local A = {
 		x = ScrW() / 2,
@@ -58,6 +68,16 @@ function AddLine(lines, text, prefix, pColor, color)
 	if not text then return end
 
 	local str = prefix .. text
+
+	if not pColor then
+		ErrorNoHalt(string.format("[picktext] Bad prefix color for %q", str))
+		return
+	end
+	if not color then
+		ErrorNoHalt(string.format("[picktext] Bad color for %q", str))
+		return
+	end
+
 	surface_SetFont("BudgetLabel")
 	local tw = surface_GetTextSize(str)
 	if tw > lines.longest then

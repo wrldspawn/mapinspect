@@ -719,14 +719,6 @@ concommand.Add(TAG, function()
 	LocalPlayer():ChatPrint("Picker " .. (PICKER_ENABLED and "en" or "dis") .. "abled.")
 end)
 
-local COLOR_TEXT = Color(255, 255, 255)
-local COLOR_NAME = Color(0, 192, 0)
-local COLOR_OUTPUT = Color(0, 192, 255)
-local COLOR_TARGET = Color(255, 128, 0)
-local COLOR_INVALID = Color(255, 0, 0)
-local COLOR_FILTER = Color(231, 16, 148)
-local COLOR_FIELD = Color(192, 192, 192) -- temp color?
-
 local FORMAT_3 = "%.2f, %.2f, %.2f"
 
 local filter_cache = {}
@@ -920,12 +912,12 @@ hook.Add("HUDPaint", TAG, function()
 					index = " (" .. index .. ")"
 				end
 
-				picktext.AddLine(lines, isvalid and index or "", ent.class, COLOR_TEXT, COLOR_FIELD)
+				picktext.AddLine(lines, isvalid and index or "", ent.class, picktext.Colors.Text, picktext.Colors.Field)
 				if ent.disabled then
-					picktext.AddLine(lines, "Starts Disabled", "", COLOR_INVALID, COLOR_INVALID)
+					picktext.AddLine(lines, "Starts Disabled", "", picktext.Colors.Invalid, picktext.Colors.Invalid)
 				end
 
-				picktext.AddLine(lines, ent.name, "Name: ", COLOR_NAME, COLOR_TEXT)
+				picktext.AddLine(lines, ent.name, "Name: ", picktext.Colors.Name, picktext.Colors.Text)
 
 				local is_filter = ent.class:find("^filter_")
 				if ent.filter and MAP and not is_filter then
@@ -950,15 +942,15 @@ hook.Add("HUDPaint", TAG, function()
 						end
 					end
 					if filter == false then
-						picktext.AddLine(lines, ent.filter, "Filter: ", COLOR_FILTER, COLOR_INVALID)
+						picktext.AddLine(lines, ent.filter, "Filter: ", picktext.Colors.Filter, picktext.Colors.Invalid)
 					else
-						picktext.AddLine(lines, filter, "Filter: ", COLOR_FILTER, COLOR_TEXT)
+						picktext.AddLine(lines, filter, "Filter: ", picktext.Colors.Filter, picktext.Colors.Text)
 					end
 				elseif is_filter then
-					picktext.AddLine(lines, ent.filter, "Filter: ", COLOR_FILTER, COLOR_TEXT)
+					picktext.AddLine(lines, ent.filter, "Filter: ", picktext.Colors.Filter, picktext.Colors.Text)
 				end
 
-				picktext.AddLine(lines, ent.model, "Model: ", COLOR_FIELD, COLOR_TEXT)
+				picktext.AddLine(lines, ent.model, "Model: ", picktext.Colors.Field, picktext.Colors.Text)
 				if ent.texture then
 					if decal_cache[ent.texture] == nil then
 						local path = "materials/" .. ent.texture
@@ -968,56 +960,59 @@ hook.Add("HUDPaint", TAG, function()
 						end
 						decal_cache[ent.texture] = file.Exists(path, "GAME")
 					end
-					picktext.AddLine(lines, ent.texture, "Texture: ", COLOR_FIELD,
-						decal_cache[ent.texture] and COLOR_TEXT or COLOR_INVALID)
+					picktext.AddLine(lines, ent.texture, "Texture: ", picktext.Colors.Field,
+						decal_cache[ent.texture] and picktext.Colors.Text or picktext.Colors.Invalid)
 				end
 				if ent.color then
-					picktext.AddLine(lines, ent.color, "Color: ", COLOR_FIELD, ent._drawcolor)
+					picktext.AddLine(lines, ent.color, "Color: ", picktext.Colors.Field, ent._drawcolor)
 				end
 
 				local posStr = Format(FORMAT_3, Vector_Unpack(pos))
-				local posCol = COLOR_TEXT
+				local posCol = picktext.Colors.Text
 				if pos == VEC_ZERO and textPos ~= VEC_ZERO and ent.mins and ent.maxs and not ent.bounds_fallback and ent.model ~= "models/error.mdl" then
-					posCol = COLOR_INVALID
+					posCol = picktext.Colors.Invalid
 				end
-				picktext.AddLine(lines, posStr, "Position: ", COLOR_FIELD, posCol)
+				picktext.AddLine(lines, posStr, "Position: ", picktext.Colors.Field, posCol)
 
 				if ent.angle then
 					local angle = Format(FORMAT_3, Angle_Unpack(ang))
-					picktext.AddLine(lines, angle, "Angle: ", COLOR_FIELD, COLOR_TEXT)
+					picktext.AddLine(lines, angle, "Angle: ", picktext.Colors.Field, picktext.Colors.Text)
 				end
 
 				if not ent.bounds_fallback then
 					local mins = Format(FORMAT_3, Vector_Unpack(ent.mins))
 					local maxs = Format(FORMAT_3, Vector_Unpack(ent.maxs))
-					picktext.AddLine(lines, maxs, "Maxs: ", COLOR_FIELD, COLOR_TEXT)
-					picktext.AddLine(lines, mins, "Mins: ", COLOR_FIELD, COLOR_TEXT)
+					picktext.AddLine(lines, maxs, "Maxs: ", picktext.Colors.Field, picktext.Colors.Text)
+					picktext.AddLine(lines, mins, "Mins: ", picktext.Colors.Field, picktext.Colors.Text)
 				end
 
-				picktext.AddLine(lines, ent.text, "Text: ", COLOR_FIELD, COLOR_TEXT)
-				picktext.AddLine(lines, ent.startvalue, "Starting Value: ", COLOR_FIELD, COLOR_TEXT)
-				picktext.AddLine(lines, ent.minvalue, "Min Value: ", COLOR_FIELD, COLOR_TEXT)
-				picktext.AddLine(lines, ent.maxvalue, "Max Value: ", COLOR_FIELD, COLOR_TEXT)
-				picktext.AddLine(lines, ent.compvalue, "Compare Value: ", COLOR_FIELD, COLOR_TEXT)
+				picktext.AddLine(lines, ent.text, "Text: ", picktext.Colors.Field, picktext.Colors.Text)
+				picktext.AddLine(lines, ent.startvalue, "Starting Value: ", picktext.Colors.Field, picktext.Colors.Text)
+				picktext.AddLine(lines, ent.minvalue, "Min Value: ", picktext.Colors.Field, picktext.Colors.Text)
+				picktext.AddLine(lines, ent.maxvalue, "Max Value: ", picktext.Colors.Field, picktext.Colors.Text)
+				picktext.AddLine(lines, ent.compvalue, "Compare Value: ", picktext.Colors.Field, picktext.Colors.Text)
 
-				picktext.AddLine(lines, ent.target, "Target: ", COLOR_TARGET, ent.target_invalid and COLOR_INVALID or COLOR_TEXT)
+				picktext.AddLine(lines, ent.target, "Target: ", picktext.Colors.Target,
+					ent.target_invalid and picktext.Colors.Invalid or picktext.Colors.Text)
 
 				if ent.outputs ~= nil and next(ent.outputs) ~= nil then
 					for on, outputs in next, ent.outputs do
 						if isstring(outputs) then
-							picktext.AddLine(lines, outputs:gsub("\x1b", ":"), on .. ": ", COLOR_OUTPUT, COLOR_TEXT)
+							picktext.AddLine(lines, outputs:gsub("\x1b", ":"), on .. ": ", picktext.Colors.Output, picktext.Colors
+								.Text)
 						else
 							for _, output in ipairs(outputs) do
-								picktext.AddLine(lines, output:gsub("\x1b", ":"), on .. ": ", COLOR_OUTPUT, COLOR_TEXT)
+								picktext.AddLine(lines, output:gsub("\x1b", ":"), on .. ": ", picktext.Colors.Output,
+									picktext.Colors.Text)
 							end
 						end
 					end
 				end
 
 				if input.IsKeyDown(KEY_LALT) and ent.kvs ~= nil and next(ent.kvs) ~= nil then
-					picktext.AddLine(lines, "", "", COLOR_TEXT, COLOR_TEXT)
+					picktext.AddLine(lines, "", "", picktext.Colors.Text, picktext.Colors.Text)
 					for k, v in SortedPairs(ent.kvs) do
-						picktext.AddLine(lines, v, k .. ": ", COLOR_FIELD, COLOR_TEXT)
+						picktext.AddLine(lines, v, k .. ": ", picktext.Colors.Field, picktext.Colors.Text)
 					end
 				end
 
