@@ -129,14 +129,17 @@ local ICON_COMMENT = Material("icon16/comment.png")
 local ICON_EFFECT = Material("icon16/wand.png")
 local ICON_GO = Material("icon16/bullet_go.png")
 local ICON_ITEM = Material("icon16/box.png")
-local ICON_LIGHT = Material("icon16/lightbulb.png")
+local ICON_LANDMARK = CreateIcon("info_landmark", "editor/info_landmark")
+local ICON_LIGHT = CreateIcon("light", "editor/light")
 local ICON_LINK = Material("icon16/link.png")
+local ICON_LOGIC = Material("icon16/table_gear.png")
 local ICON_MAKER = Material("icon16/brick_add.png")
 local ICON_MATERIAL = Material("icon16/image.png")
 local ICON_NPC = Material("icon16/monkey.png")
 local ICON_POINT = Material("icon16/arrow_down.png")
 local ICON_SOUND = Material("icon16/sound.png")
 local ICON_TARGET = CreateIcon("info_target", "editor/info_target")
+local ICON_TONEMAP = CreateIcon("env_tonemap_controller", "editor/env_tonemap_controller")
 local ICON_UP = Material("icon16/arrow_up.png")
 local ICON_WATER = Material("icon16/water.png")
 local ICON_WEAPON = Material("icon16/gun.png")
@@ -151,6 +154,7 @@ local ENT_ICONS = {
 	assault_assaultpoint = ICON_POINT,
 	assault_rallypoint = ICON_POINT,
 	beam = ICON_VECTOR,
+	beam_spotlight = ICON_LIGHT,
 	combine_mine = ICON_WEAPON,
 	env_ar2explosion = Material("icon16/bomb.png"),
 	env_beam = ICON_VECTOR,
@@ -161,6 +165,7 @@ local ENT_ICONS = {
 	env_laser = ICON_VECTOR,
 	env_lightglow = ICON_LIGHT,
 	env_physimpact = ICON_EFFECT,
+	env_projectedtexture = Material("icon16/picture_go.png"),
 	env_smokestack = Material("icon16/fire.png"),
 	env_sound = ICON_SOUND,
 	env_soundscape_proxy = ICON_SOUND,
@@ -168,25 +173,34 @@ local ENT_ICONS = {
 	env_speaker = ICON_SOUND,
 	env_splash = ICON_WATER,
 	env_steam = ICON_CLOUDS,
+	env_tonemap_controller_infected = ICON_TONEMAP,
+	env_tonemap_controller_ghost = ICON_TONEMAP,
 	func_areaportal = Material("icon16/shading.png"),
 	func_areaportalwindow = Material("icon16/shading.png"),
 	func_ladderendpoint = ICON_TARGET,
+	func_orator = ICON_SOUND,
 	func_useableladder = ICON_UP,
 	game_countdown_timer = Material("icon16/hourglass.png"),
 	game_score = Material("icon16/table_add.png"),
 	info_hint = ICON_GO,
 	info_ladder = ICON_UP,
 	info_ladder_dismount = ICON_TARGET,
+	info_landmark_entry = ICON_LANDMARK,
+	info_landmark_exit = ICON_LANDMARK,
 	info_particle_system = ICON_EFFECT,
+	info_particle_target = ICON_EFFECT,
 	info_null = Material("icon16/picture_empty.png"),
 	info_target = ICON_TARGET,
 	info_teleport_destination = ICON_TARGET,
 	info_waypoint = Material("icon16/exclamation.png"),
 	infodecal = ICON_MATERIAL,
 	keyframe_rope = ICON_VECTOR,
+	light_dynamic = ICON_LIGHT,
 	light_environment = CreateIcon("light_environment", "editor/light_env"),
 	light_spot = ICON_LIGHT,
 	logic_choreographed_scene = ICON_CHOREO,
+	logic_branch_listener = ICON_LOGIC,
+	logic_director_query = ICON_LOGIC,
 	logic_merchant_relay = Material("icon16/cart.png"),
 	logic_playerproxy = Material("icon16/user_go.png"),
 	material_modify_control = ICON_MATERIAL,
@@ -202,16 +216,22 @@ local ENT_ICONS = {
 	phys_lengthconstraint = ICON_LINK,
 	phys_keepupright = ICON_UP,
 	player_speedmod = Material("icon16/lightning.png"),
+	player_weaponstrip = ICON_WEAPON,
 	point_camera = ICON_CAMERA,
-	point_devshot_camera = ICON_CAMERA,
+	point_changelevel = Material("icon16/map.png"),
 	point_clientcommand = ICON_COMMAND,
+	point_devshot_camera = ICON_CAMERA,
 	point_message = ICON_COMMENT,
 	point_message_multiplayer = ICON_COMMENT,
 	point_servercommand = ICON_COMMAND,
 	point_spotlight = ICON_LIGHT,
 	point_viewcontrol = ICON_CAMERA,
 	scripted_sequence = ICON_CHOREO,
+	sky_camera = ICON_CAMERA,
+	upgrade_spawn = ICON_ITEM,
 	water_lod_control = ICON_WATER,
+	vgui_movie_display = Material("icon16/film.png"),
+	vgui_screen = Material("icon16/application.png"),
 }
 
 local SPAWNPOINT_CLASSES = {
@@ -299,9 +319,11 @@ for _, class in ipairs(NODE_CLASSES) do
 end
 
 local COLORABLE_CLASSES = {
-	light_environment = true,
+	beam_spotlight = true,
 	env_sun = true,
 	light = true,
+	light_dynamic = true,
+	light_environment = true,
 }
 
 local function getupvalues(f)
@@ -402,6 +424,94 @@ local IGNORE = {
 	point_trigger = true,
 	point_weapon_eater = true,
 	point_push = true,
+
+	asw_trigger_fall = true,
+	func_croc = true,
+	func_portalled = true,
+	lua_trigger = true,
+
+	asw_snow_volume = true,
+	color_correction_volume = true,
+	dispenser_touch_trigger = true,
+	dod_bomb_dispenser = true,
+	dod_capture_area = true,
+	env_bubbles = true,
+	env_embers = true,
+	fog_volume = true,
+	func_achievement = true,
+	func_block_charge = true,   -- TODO?: move to clips?
+	func_block_dm_spawns = true, -- TODO?: move to clips?
+	func_bomb_target = true,
+	func_bulletshield = true,
+	func_buyzone = true,
+	func_capturezone = true,
+	func_changeclass = true,
+	func_clip_vphysics = true, -- TODO?: move to clips?
+	func_combine_ball_spawner = true,
+	func_detail_blocker = true, -- TOOD?: move to clips?
+	func_dustcloud = true,
+	func_dustmotes = true,
+	func_extinguisher = true,
+	func_ff_blocker = true,
+	func_fire_extinguisher = true,
+	func_flag_alert = true,
+	func_flagdetectionzone = true,
+	func_footstep_control = true,
+	func_friction = true,
+	func_hostage_rescue = true,
+	func_minefield = true,
+	func_nav_attribute_region = true,
+	func_nav_avoid = true,             -- TODO?: move to clips?
+	func_nav_avoidance_obstacle = true, -- TODO?: move to clips?
+	func_nav_blocker = true,           --TODO?: move to clips?
+	func_nav_connection_blocker = true, -- TODO?: move to clips?
+	func_nav_prefer = true,
+	func_nav_prerequisite = true,
+	func_nav_stairs_toggle = true,
+	func_nmrih_extractionzone = true,
+	func_no_defuse = true,
+	func_no_zombie_spawn = true, -- TODO?: move to clips?
+	func_nobuild = true,        -- TODO?: move to clips?
+	func_nogrenades = true,     -- TODO?: move to clips?
+	func_noportal_volume = true,
+	func_passtime_goal = true,
+	func_passtime_goalie_zone = true,
+	func_passtime_no_ball_zone = true,
+	func_placement_clip = true,          -- TODO?: move to clips?
+	func_playerghostinfected_clip = true, -- TODO?: move to clips?
+	func_playerinfected_clip = true,     -- TODO?: move to clips?
+	func_portal_bumper = true,
+	func_portal_detector = true,
+	func_portal_orientation = true,
+	func_powerupvolume = true,
+	func_precipitation = true,
+	func_precipitation_blocker = true,
+	func_proprrespawnzone = true,
+	func_ragdoll_fader = true,
+	func_regenerate = true,
+	func_respawnflag = true,
+	func_respawnroom = true,
+	func_respawnroomvisualizer = true, -- TODO: move to clips
+	func_safe_zone = true,
+	func_safe_zone_extension = true,
+	func_simpleladder = true,
+	func_smokevolume = true,
+	func_spawn_volume = true,
+	func_suggested_build = true,
+	func_tablet_blocker = true,
+	func_tankcontrols = true,
+	func_team_wall = true,  -- TODO: move to clips
+	func_teamblocker = true, -- TODO: move to clips
+	func_tfbot_hint = true,
+	func_upgradestation = true,
+	func_vehicleclip = true, -- TODO: move to clips
+	func_viscluster = true,
+	func_zombie_spawn = true,
+	info_apc_missile_hint = true,
+	nav_area_3d = true,
+	newxog_volume = true,
+	npc_heli_avoidbox = true,
+	npc_heli_nobomb = true,
 }
 
 local KNOWN_KVS = {
@@ -633,6 +743,16 @@ local lply = LocalPlayer()
 local MATRIX = Matrix()
 local textPos = Vector()
 
+local function isVisible(scrpos)
+	if not scrpos.visible then return false end
+
+	local x, y = scrpos.x, scrpos.y
+	if x < 0 or x > ScrW() then return false end
+	if y < 0 or y > ScrH() then return false end
+
+	return true
+end
+
 hook.Add("HUDPaint", TAG, function()
 	if PICKER_ENABLED then
 		if not lply:IsValid() then
@@ -662,7 +782,7 @@ hook.Add("HUDPaint", TAG, function()
 			local hitpos = util_IntersectRayWithOBB(eyepos, forward, pos, ang, ent.mins, ent.maxs)
 
 			local scrpos = Vector_ToScreen(pos)
-			if hitpos == nil and not scrpos.visible then continue end
+			if hitpos == nil and not isVisible(scrpos) then continue end
 
 			ent.distance = dist
 
@@ -705,7 +825,7 @@ hook.Add("HUDPaint", TAG, function()
 			local hitpos = util_IntersectRayWithOBB(eyepos, forward, pos, ang, mins, maxs)
 
 			local scrpos = Vector_ToScreen(pos)
-			if hitpos == nil and not scrpos.visible then continue end
+			if hitpos == nil and not isVisible(scrpos) then continue end
 
 			if (
 						ent == lply or
@@ -753,7 +873,7 @@ hook.Add("HUDPaint", TAG, function()
 			cam.Start3D()
 			for _, axis in ipairs(axes) do
 				local scrpos = Vector_ToScreen(axis.pos)
-				if not scrpos.visible then continue end
+				if not isVisible(scrpos) then continue end
 
 				local obj = has_hit and (axis.hit and picker3_axis_mesh or picker3_axis_inactive_mesh) or picker3_axis_mesh
 
@@ -930,7 +1050,7 @@ hook.Add("PostDrawTranslucentRenderables", TAG, function(depth, skybox, skybox3d
 		local pos = isvalid and entity:GetPos() or ent.origin
 
 		local scrpos = Vector_ToScreen(pos)
-		if not scrpos.visible then continue end
+		if not isVisible(scrpos) then continue end
 
 		local ang = isvalid and entity:GetAngles() or (ent.angle or ANGLE_ZERO)
 

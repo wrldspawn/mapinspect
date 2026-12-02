@@ -69,8 +69,9 @@ local function vertsFromBrush(brush, pos, ang)
 		for _, v in ipairs(verts) do
 			if v.normal ~= norm then continue end
 
-			local newPos = v.pos + pos
+			local newPos = v.pos * 1
 			newPos:Rotate(ang)
+			newPos:Add(pos)
 
 			points[#points + 1] = { pos = newPos, normal = v.normal }
 		end
@@ -272,13 +273,106 @@ end
 local trigger_info = {}
 local point_triggers = {}
 
-local POINT_TYPES = {
-	"point_trigger",
-	"point_vehiclespawn",
-	"point_hurt",
-	"point_teleport",
-	"point_weapon_eater",
-	"point_push"
+local POINT_CLASSES = {
+	point_trigger = true,
+	point_vehiclespawn = true,
+	point_hurt = true,
+	point_teleport = true,
+	point_weapon_eater = true,
+	point_push = true,
+	npc_heli_avoidsphere = true,
+}
+
+local NONSTANDARD_CLASSES = {
+	asw_trigger_fall = true,
+	func_croc = true,
+	func_portalled = true,
+	lua_trigger = true,
+}
+
+local FUNCTIONAL_CLASSES = {
+	asw_snow_volume = true,
+	color_correction_volume = true,
+	dispenser_touch_trigger = true,
+	dod_bomb_dispenser = true,
+	dod_capture_area = true,
+	env_bubbles = true,
+	env_embers = true,
+	fog_volume = true,
+	func_achievement = true,
+	func_block_charge = true,   -- TODO?: move to clips?
+	func_block_dm_spawns = true, -- TODO?: move to clips?
+	func_bomb_target = true,
+	func_bulletshield = true,
+	func_buyzone = true,
+	func_capturezone = true,
+	func_changeclass = true,
+	func_clip_vphysics = true, -- TODO?: move to clips?
+	func_combine_ball_spawner = true,
+	func_detail_blocker = true, -- TOOD?: move to clips?
+	func_dustcloud = true,
+	func_dustmotes = true,
+	func_extinguisher = true,
+	func_ff_blocker = true,
+	func_fire_extinguisher = true,
+	func_flag_alert = true,
+	func_flagdetectionzone = true,
+	func_footstep_control = true,
+	func_friction = true,
+	func_hostage_rescue = true,
+	func_minefield = true,
+	func_nav_attribute_region = true,
+	func_nav_avoid = true,             -- TODO?: move to clips?
+	func_nav_avoidance_obstacle = true, -- TODO?: move to clips?
+	func_nav_blocker = true,           --TODO?: move to clips?
+	func_nav_connection_blocker = true, -- TODO?: move to clips?
+	func_nav_prefer = true,
+	func_nav_prerequisite = true,
+	func_nav_stairs_toggle = true,
+	func_nmrih_extractionzone = true,
+	func_no_defuse = true,
+	func_no_zombie_spawn = true, -- TODO?: move to clips?
+	func_nobuild = true,        -- TODO?: move to clips?
+	func_nogrenades = true,     -- TODO?: move to clips?
+	func_noportal_volume = true,
+	func_passtime_goal = true,
+	func_passtime_goalie_zone = true,
+	func_passtime_no_ball_zone = true,
+	func_placement_clip = true,          -- TODO?: move to clips?
+	func_playerghostinfected_clip = true, -- TODO?: move to clips?
+	func_playerinfected_clip = true,     -- TODO?: move to clips?
+	func_portal_bumper = true,
+	func_portal_detector = true,
+	func_portal_orientation = true,
+	func_powerupvolume = true,
+	func_precipitation = true,
+	func_precipitation_blocker = true,
+	func_proprrespawnzone = true,
+	func_ragdoll_fader = true,
+	func_regenerate = true,
+	func_respawnflag = true,
+	func_respawnroom = true,
+	func_respawnroomvisualizer = true, -- TODO: move to clips
+	func_safe_zone = true,
+	func_safe_zone_extension = true,
+	func_simpleladder = true,
+	func_smokevolume = true,
+	func_spawn_volume = true,
+	func_suggested_build = true,
+	func_tablet_blocker = true,
+	func_tankcontrols = true,
+	func_team_wall = true,  -- TODO: move to clips
+	func_teamblocker = true, -- TODO: move to clips
+	func_tfbot_hint = true,
+	func_upgradestation = true,
+	func_vehicleclip = true, -- TODO: move to clips
+	func_viscluster = true,
+	func_zombie_spawn = true,
+	info_apc_missile_hint = true,
+	nav_area_3d = true,
+	newxog_volume = true,
+	npc_heli_avoidbox = true,
+	npc_heli_nobomb = true,
 }
 
 local KNOWN_KVS = {
@@ -305,6 +399,71 @@ local KNOWN_KVS = {
 	hammerId = true, -- duplicated mapCreationId
 }
 
+local function processPoint(trigger)
+	local radius = trigger.radius or trigger.TriggerRadius or trigger.DamageRadius or trigger.EatRadius
+	if not radius then return end
+
+	local point = {
+		classname = trigger.classname,
+		pos = trigger.origin,
+		radius = radius,
+		once = tobool(trigger.TriggerOnce),
+		outputs = {},
+		kvs = {},
+	}
+	point_triggers[#point_triggers + 1] = point
+
+	local info = {
+		class = trigger.classname,
+		name = trigger.targetname,
+		filter = trigger.filtername,
+		target = trigger.target or trigger.landmark,
+		origin = trigger.origin,
+		angles = trigger.angles or ANGLE_ZERO,
+		mins = Vector(-1, -1, -1) * radius,
+		maxs = Vector(1, 1, 1) * radius,
+		radius = radius,
+		once = tobool(trigger.TriggerOnce),
+		speed = trigger.speed or trigger.magnitude,
+		disabled = tobool(trigger.startdisabled ~= nil and trigger.startdisabled or trigger.StartDisabled),
+		outputs = {},
+		kvs = {},
+	}
+
+	if trigger.enabled ~= nil and not tobool(trigger.enabled) then
+		info.disabled = true
+	end
+
+	for k, v in next, trigger do
+		if not string.match(k, "^On") then
+			if not KNOWN_KVS[k] then
+				info.kvs[k] = tostring(v)
+				point.kvs[k] = tostring(v)
+			end
+			continue
+		end
+		info.outputs[k] = v
+		point.outputs[k] = v
+	end
+
+	if trigger.target then
+		local target = MAP:FindByName(trigger.target)[1]
+
+		local landmark
+		if trigger.landmark then
+			landmark = MAP:FindByName(trigger.landmark)[1]
+		end
+
+		if target then
+			info.target_pos = landmark and target.origin - landmark.origin or target.origin
+		else
+			info.target_invalid = true
+		end
+	end
+
+	trigger_info[#trigger_info + 1] = info
+end
+
 local function collectTriggerBrushes()
 	fixBrushModels()
 
@@ -312,7 +471,14 @@ local function collectTriggerBrushes()
 	local mapBrushes = MAP:GetBrushes()
 
 	local triggerBrushes = {}
-	for _, trigger in ipairs(MAP:FindByClass("^trigger_*")) do
+	for _, trigger in ipairs(MAP:GetEntities()) do
+		local class = trigger.classname
+		if POINT_CLASSES[class] then
+			processPoint(trigger)
+			continue
+		end
+		if not class:find("^trigger_") and not FUNCTIONAL_CLASSES[class] and not NONSTANDARD_CLASSES[class] then continue end
+
 		if not trigger.model then
 			print("trigger with bad model")
 			PrintTable(trigger)
@@ -348,7 +514,7 @@ local function collectTriggerBrushes()
 			for _, brush in ipairs(mapBrushes) do
 				if brush.bmodel ~= model then continue end
 
-				local brush_verts = vertsFromBrush(brush, trigger.origin)
+				local brush_verts = vertsFromBrush(brush, trigger.origin, trigger.angles)
 				brush_verts.classname = trigger.classname
 				brush_verts.outputs = {
 					OnStartTouch = trigger.OnStartTouch,
@@ -366,6 +532,7 @@ local function collectTriggerBrushes()
 			filter = trigger.filtername,
 			target = trigger.target or trigger.landmark,
 			origin = trigger.origin,
+			angles = trigger.angles or ANGLE_ZERO,
 			mins = bmodel.mins,
 			maxs = bmodel.maxs,
 			speed = trigger.speed or trigger.magnitude,
@@ -407,71 +574,6 @@ local function collectTriggerBrushes()
 		end
 
 		trigger_info[#trigger_info + 1] = info
-	end
-	for _, class in ipairs(POINT_TYPES) do
-		for _, trigger in ipairs(MAP:FindByClass(class)) do
-			local radius = trigger.radius or trigger.TriggerRadius or trigger.DamageRadius or trigger.EatRadius
-			if not radius then continue end
-
-			local point = {
-				classname = trigger.classname,
-				pos = trigger.origin,
-				radius = radius,
-				once = tobool(trigger.TriggerOnce),
-				outputs = {},
-				kvs = {},
-			}
-			point_triggers[#point_triggers + 1] = point
-
-			local info = {
-				class = trigger.classname,
-				name = trigger.targetname,
-				filter = trigger.filtername,
-				target = trigger.target or trigger.landmark,
-				origin = trigger.origin,
-				mins = Vector(-1, -1, -1) * radius,
-				maxs = Vector(1, 1, 1) * radius,
-				radius = radius,
-				once = tobool(trigger.TriggerOnce),
-				speed = trigger.speed or trigger.magnitude,
-				disabled = tobool(trigger.startdisabled ~= nil and trigger.startdisabled or trigger.StartDisabled),
-				outputs = {},
-				kvs = {},
-			}
-
-			if trigger.enabled ~= nil and not tobool(trigger.enabled) then
-				info.disabled = true
-			end
-
-			for k, v in next, trigger do
-				if not string.match(k, "^On") then
-					if not KNOWN_KVS[k] then
-						info.kvs[k] = tostring(v)
-						point.kvs[k] = tostring(v)
-					end
-					continue
-				end
-				info.outputs[k] = v
-				point.outputs[k] = v
-			end
-
-			if trigger.target then
-				local target = MAP:FindByName(trigger.target)[1]
-
-				local landmark
-				if trigger.landmark then
-					landmark = MAP:FindByName(trigger.landmark)[1]
-				end
-
-				if target then
-					info.target_pos = landmark and target.origin - landmark.origin or target.origin
-				else
-					info.target_invalid = true
-				end
-			end
-
-			trigger_info[#trigger_info + 1] = info
-		end
 	end
 
 	return triggerBrushes
@@ -620,6 +722,7 @@ local TYPE_TELEPORT = 3
 local TYPE_ONCE = 4
 local TYPE_OC = 5
 local TYPE_HURT = 6
+local TYPE_FUNC = 7
 
 local TRIGGER_COLORS = {
 	[TYPE_UNKNOWN] = Color(255, 156, 0),
@@ -630,6 +733,7 @@ local TRIGGER_COLORS = {
 	[TYPE_ONCE] = Color(164, 100, 0),
 	[TYPE_OC] = Color(0, 255, 255),
 	[TYPE_HURT] = Color(164, 0, 0),
+	[TYPE_FUNC] = Color(164, 164, 164),
 }
 
 local OC_TRIGGERS = {
@@ -640,7 +744,14 @@ local OC_TRIGGERS = {
 	trigger_player_count = true,
 	trigger_vehiclespawn = true,
 	point_vehiclespawn = true,
-	point_weapon_eater = true
+	point_weapon_eater = true,
+}
+
+local HURT_TRIGGERS = {
+	func_croc = true,
+	point_hurt = true,
+	trigger_hurt = true,
+	trigger_waterydeath = true,
 }
 
 local function classify_trigger(brush)
@@ -688,10 +799,12 @@ local function classify_trigger(brush)
 		type = TYPE_TELEPORT
 	elseif classname == "trigger_once" then
 		type = TYPE_ONCE
-	elseif classname == "trigger_hurt" or classname == "trigger_waterydeath" or classname == "point_hurt" then
+	elseif HURT_TRIGGERS[classname] then
 		type = TYPE_HURT
 	elseif OC_TRIGGERS[classname] then
 		type = TYPE_OC
+	elseif FUNCTIONAL_CLASSES[classname] then
+		type = TYPE_FUNC
 	end
 
 	if classname == "point_trigger" and brush.once then
@@ -897,13 +1010,23 @@ local developer = GetConVar("developer")
 
 local filter_cache = {}
 
+local function isVisible(scrpos)
+	if not scrpos.visible then return false end
+
+	local x, y = scrpos.x, scrpos.y
+	if x < 0 or x > ScrW() then return false end
+	if y < 0 or y > ScrH() then return false end
+
+	return true
+end
+
 hook.Add("HUDPaint", "showtriggers", function()
 	local dev = developer:GetBool()
 
 	if showclips and dev and input.IsKeyDown(KEY_LALT) then
 		for _, c in ipairs(showclips_brushes) do
 			local center = c.origin:ToScreen()
-			if not center.visible or center.y < 0 or center.x < 0 or center.y > ScrH() or center.x > ScrW() then continue end
+			if not isVisible(center) then continue end
 
 			local lines = {}
 			picktext.AddLine(lines, c.id, "", COLOR_TEXT, COLOR_TEXT)
@@ -919,7 +1042,8 @@ hook.Add("HUDPaint", "showtriggers", function()
 		local forward = params.Forward
 
 		for _, trigger in ipairs(trigger_info) do
-			local hitpos = util.IntersectRayWithOBB(eyepos, forward, trigger.origin, ANGLE_ZERO, trigger.mins, trigger.maxs)
+			local hitpos = util.IntersectRayWithOBB(eyepos, forward, trigger.origin, trigger.angles, trigger.mins, trigger
+			.maxs)
 			if hitpos ~= nil then
 				to_render[#to_render + 1] = trigger
 			end
@@ -947,7 +1071,7 @@ hook.Add("HUDPaint", "showtriggers", function()
 				surface.SetDrawColor(255, 128, 0, 255)
 				surface.DrawLine(center.x, center.y, targetScr.x, targetScr.y)
 
-				if targetScr.visible then
+				if isVisible(targetScr) then
 					local tw = surface.GetTextSize(trigger.target)
 					surface.SetTextColor(255, 128, 0, 255)
 					surface.SetTextPos(targetScr.x - (tw / 2), targetScr.y)
@@ -997,6 +1121,9 @@ hook.Add("HUDPaint", "showtriggers", function()
 				posColor = COLOR_INVALID
 			end
 			picktext.AddLine(lines, posStr, "Position: ", COLOR_FIELD, posColor)
+			if trigger.angles ~= ANGLE_ZERO then
+				picktext.AddLine(lines, Format(FORMAT_3, trigger.angles:Unpack()), "Angle: ", COLOR_FIELD, COLOR_TEXT)
+			end
 
 			picktext.AddLine(lines, trigger.target, "Destination: ", COLOR_DEST,
 				trigger.target_invalid and COLOR_INVALID or COLOR_TEXT)

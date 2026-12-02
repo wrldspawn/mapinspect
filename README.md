@@ -29,6 +29,7 @@ draw lines to teleport destinations.
 - Yellow Green - Speed
 - Dark Yellow Green - Anti-Pre-Speed (for Surf/Bunny Hop)
 - Cyan - Obsidian Conflict specific
+- Light Gray - Functional (Non-Visual) Brush Entities
 
 ## Clip Brushes
 
