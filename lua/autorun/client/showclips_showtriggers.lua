@@ -892,6 +892,11 @@ local function generateTriggerMeshes()
 	end
 end
 
+-- these cvars are for the menu bar items
+local desc = "Internal use for the menu bar item"
+local cvar_c = CreateClientConVar("_mapinspect_showclips", "0", false, false, desc, 0, 1)
+local cvar_t = CreateClientConVar("_mapinspect_showtriggers", "0", false, false, desc, 0, 1)
+
 local showclips = false
 local showtriggers = false
 
@@ -922,6 +927,8 @@ local function toggleclips()
 		showclips = true
 		LocalPlayer():ChatPrint("Showing clip brushes.")
 	end
+
+	cvar_c:SetBool(showclips)
 end
 
 for _, cmd in ipairs(clip_commands) do
@@ -952,6 +959,8 @@ local function toggletriggers()
 		showtriggers = true
 		LocalPlayer():ChatPrint("Showing triggers.")
 	end
+
+	cvar_t:SetBool(showtriggers)
 end
 
 for _, cmd in ipairs(trigger_commands) do

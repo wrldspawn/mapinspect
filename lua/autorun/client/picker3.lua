@@ -162,6 +162,7 @@ local ENT_ICONS = {
 	env_fog_controller = ICON_CLOUDS,
 	env_global = Material("icon16/world.png"),
 	env_gunfire = ICON_EFFECT,
+	env_hudhint = ICON_COMMENT,
 	env_laser = ICON_VECTOR,
 	env_lightglow = ICON_LIGHT,
 	env_physimpact = ICON_EFFECT,
@@ -172,6 +173,7 @@ local ENT_ICONS = {
 	env_soundscape_triggerable = ICON_SOUND,
 	env_speaker = ICON_SOUND,
 	env_splash = ICON_WATER,
+	env_spritetrail = ICON_EFFECT,
 	env_steam = ICON_CLOUDS,
 	env_tonemap_controller_infected = ICON_TONEMAP,
 	env_tonemap_controller_ghost = ICON_TONEMAP,
@@ -181,7 +183,8 @@ local ENT_ICONS = {
 	func_orator = ICON_SOUND,
 	func_useableladder = ICON_UP,
 	game_countdown_timer = Material("icon16/hourglass.png"),
-	game_score = Material("icon16/table_add.png"),
+	game_player_equip = ICON_WEAPON,
+	game_score = Material("icon16/calculator_add.png"),
 	info_hint = ICON_GO,
 	info_ladder = ICON_UP,
 	info_ladder_dismount = ICON_TARGET,
@@ -225,6 +228,7 @@ local ENT_ICONS = {
 	point_message_multiplayer = ICON_COMMENT,
 	point_servercommand = ICON_COMMAND,
 	point_spotlight = ICON_LIGHT,
+	point_tesla = ICON_EFFECT,
 	point_viewcontrol = ICON_CAMERA,
 	scripted_sequence = ICON_CHOREO,
 	sky_camera = ICON_CAMERA,
@@ -701,6 +705,9 @@ local function CollectEntity(ent)
 	ENTITIES[ent] = true
 end
 
+-- this cvar is for the menu bar item
+local cvar_p = CreateClientConVar("_mapinspect_picker", "0", false, false, "Internal use for the menu bar item", 0, 1)
+
 local PICKER_ENABLED = false
 concommand.Add(TAG, function()
 	if next(ENTITIES) == nil then
@@ -716,6 +723,7 @@ concommand.Add(TAG, function()
 	end
 
 	PICKER_ENABLED = not PICKER_ENABLED
+	cvar_p:SetBool(PICKER_ENABLED)
 	LocalPlayer():ChatPrint("Picker " .. (PICKER_ENABLED and "en" or "dis") .. "abled.")
 end)
 
