@@ -20,11 +20,11 @@ module("picktext", package.seeall)
 Colors = {
 	Text = Color(255, 255, 255),
 	Field = Color(192, 192, 192),
-	Name = Color(0, 192, 0),
-	Output = Color(0, 192, 255),
-	Target = Color(255, 128, 0),
-	Invalid = Color(255, 0, 0),
-	Filter = Color(231, 16, 148),
+	Name = Color(100, 220, 100),   --Color(0, 192, 0),
+	Output = Color(135, 220, 255), --Color(0, 192, 255),
+	Target = Color(255, 180, 80),  --Color(255, 128, 0),
+	Invalid = Color(255, 100, 100), --Color(255, 0, 0),
+	Filter = Color(192, 128, 192), --Color(231, 16, 148),
 }
 
 local function keep_inside_circle(x, y, r)
