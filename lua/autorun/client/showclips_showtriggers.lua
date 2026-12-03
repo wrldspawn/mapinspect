@@ -893,9 +893,8 @@ local function generateTriggerMeshes()
 end
 
 -- these cvars are for the menu bar items
-local desc = "Internal use for the menu bar item"
-local cvar_c = CreateClientConVar("_mapinspect_showclips", "0", false, false, desc, 0, 1)
-local cvar_t = CreateClientConVar("_mapinspect_showtriggers", "0", false, false, desc, 0, 1)
+local cvar_c = CreateConVar("_mapinspect_showclips", "0", 2)
+local cvar_t = CreateConVar("_mapinspect_showtriggers", "0", 2)
 
 local showclips = false
 local showtriggers = false

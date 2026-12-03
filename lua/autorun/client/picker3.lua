@@ -706,7 +706,7 @@ local function CollectEntity(ent)
 end
 
 -- this cvar is for the menu bar item
-local cvar_p = CreateClientConVar("_mapinspect_picker", "0", false, false, "Internal use for the menu bar item", 0, 1)
+local cvar_p = CreateConVar("_mapinspect_picker", "0", 2)
 
 local PICKER_ENABLED = false
 concommand.Add(TAG, function()
