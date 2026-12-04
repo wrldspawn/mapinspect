@@ -287,6 +287,7 @@ local NONSTANDARD_CLASSES = {
 	asw_trigger_fall = true,
 	func_croc = true,
 	func_portalled = true,
+	game_zone_player = true,
 	lua_trigger = true,
 }
 
@@ -399,6 +400,11 @@ local KNOWN_KVS = {
 	hammerId = true, -- duplicated mapCreationId
 }
 
+local NONSTANDARD_OUTPUTS = {
+	PlayersInCount = true,
+	PlayersOutCount = true,
+}
+
 local function processPoint(trigger)
 	local radius = trigger.radius or trigger.TriggerRadius or trigger.DamageRadius or trigger.EatRadius
 	if not radius then return end
@@ -435,7 +441,7 @@ local function processPoint(trigger)
 	end
 
 	for k, v in next, trigger do
-		if not string.match(k, "^On") then
+		if not string.match(k, "^On") and not NONSTANDARD_OUTPUTS[k] then
 			if not KNOWN_KVS[k] then
 				info.kvs[k] = tostring(v)
 				point.kvs[k] = tostring(v)
@@ -541,7 +547,7 @@ local function collectTriggerBrushes()
 			kvs = {},
 		}
 		for k, v in next, trigger do
-			if not string.match(k, "^On") then
+			if not string.match(k, "^On") and not NONSTANDARD_OUTPUTS[k] then
 				if not KNOWN_KVS[k] then
 					info.kvs[k] = tostring(v)
 				end

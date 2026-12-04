@@ -432,6 +432,7 @@ local IGNORE = {
 	asw_trigger_fall = true,
 	func_croc = true,
 	func_portalled = true,
+	game_zone_player = true,
 	lua_trigger = true,
 
 	asw_snow_volume = true,
