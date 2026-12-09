@@ -960,17 +960,23 @@ hook.Add("HUDPaint", TAG, function()
 				end
 
 				picktext.AddLine(lines, ent.model, "Model: ", picktext.Colors.Field, picktext.Colors.Text)
-				if ent.texture then
-					if decal_cache[ent.texture] == nil then
-						local path = "materials/" .. ent.texture
+				local mat
+				if isvalid then
+					mat = entity:GetMaterial()
+				end
+				local texture = ent.texture or (mat ~= nil and mat ~= "" and mat or false)
+				if texture then
+					texture = string.lower(texture)
+					if decal_cache[texture] == nil then
+						local path = "materials/" .. texture
 						path = path:gsub("%.spr$", "")
-						if not ent.texture:find("%.vmt$") then
+						if not texture:find("%.vmt$") then
 							path = path .. ".vmt"
 						end
-						decal_cache[ent.texture] = file.Exists(path, "GAME")
+						decal_cache[texture] = file.Exists(path, "GAME")
 					end
-					picktext.AddLine(lines, ent.texture, "Texture: ", picktext.Colors.Field,
-						decal_cache[ent.texture] and picktext.Colors.Text or picktext.Colors.Invalid)
+					picktext.AddLine(lines, texture, "Texture: ", picktext.Colors.Field,
+						decal_cache[texture] and picktext.Colors.Text or picktext.Colors.Invalid)
 				end
 				if ent.color then
 					picktext.AddLine(lines, ent.color, "Color: ", picktext.Colors.Field, ent._drawcolor)
