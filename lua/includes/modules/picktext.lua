@@ -335,3 +335,47 @@ hook.Add("PlayerPostThink", TAG, function(ply)
 	PlayerParams.Pos = ply:GetPos()
 	PlayerParams.Drawing = ply:ShouldDrawLocalPlayer()
 end)
+
+local function makeBlockMenu(block, menu)
+	local alltext = {}
+	for _, text in ipairs(block.lines) do
+		table.insert(alltext, text.prefix .. text.text)
+	end
+	for _, text in ipairs(alltext) do
+		menu:AddOption(text, function()
+			SetClipboardText(text)
+		end)
+	end
+	menu:AddSpacer()
+	menu:AddOption("Copy All", function()
+		SetClipboardText(table.concat(alltext, "\n"))
+	end)
+end
+hook.Add("GUIMousePressed", TAG, function(code, vector)
+	local hovered = vgui.GetHoveredPanel()
+
+	if not vgui.CursorVisible() then return end
+
+	if code == MOUSE_RIGHT and not input.IsButtonDown(MOUSE_LEFT) then
+		if IsValid(hovered) and hovered:IsWorldClicker() then
+			local ent = properties.GetHovered(MainEyePos(), vector)
+			if IsValid(ent) then return end
+		end
+
+		if #RenderQueue == 1 then
+			local block = RenderQueue[1]
+
+			local menu = DermaMenu()
+			makeBlockMenu(block, menu)
+			menu:Open()
+		elseif #RenderQueue > 0 then
+			local menu = DermaMenu()
+			for _, block in ipairs(RenderQueue) do
+				local line = block.lines[1]
+				local sub = menu:AddSubMenu(line.prefix .. line.text)
+				makeBlockMenu(block, sub)
+			end
+			menu:Open()
+		end
+	end
+end)
